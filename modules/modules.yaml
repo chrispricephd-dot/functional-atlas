@@ -6,20 +6,56 @@
 # - PFAM = protein family ID used in domain-based annotations (not used in this stub).
 
 modules:
-  - name: SCFA_production
-    description: "Short‑chain fatty acids (acetate/propionate/butyrate) biosynthesis potential (stub)."
+  - name: SCFA_butyrate_biosynthesis
+    description: "Butyrate production potential (structure draft; fill KOs later)."
     evidence:
       genes:
-        ko: ["K00929", "K01034", "K00134"]  # EXAMPLE KOs only (placeholders).
+        ko: []    # TODO: add KO IDs for core butyrate routes
         pfam: []
     scoring:
-      rule: presence_any   # if any listed KO present in a strain → score 1, else 0
+      rule: presence_any
 
-  - name: Indole_AhR
-    description: "Tryptophan → indole pathway (tnaA) as proxy for AhR‑active indole derivatives (stub)."
+  - name: SCFA_propionate_biosynthesis
+    description: "Propionate production potential (structure draft; fill KOs later)."
     evidence:
       genes:
-        ko: ["K01667"]     # tnaA (tryptophanase) — example KO
+        ko: []    # TODO: add KO IDs for propanediol/succinate routes
+        pfam: []
+    scoring:
+      rule: presence_any
+
+  - name: Indole_AhR
+    description: "Tryptophan → indole as proxy for AhR-active indole derivatives (draft)."
+    evidence:
+      genes:
+        ko: ["K01667"]  # tnaA (example; keep as placeholder)
+        pfam: []
+    scoring:
+      rule: presence_any
+
+  - name: Bile_acid_transformations
+    description: "Primary ↔ secondary bile acid conversions (draft)."
+    evidence:
+      genes:
+        ko: []    # TODO: add KO IDs (e.g., 7α/7β-dehydroxylation pathway anchors)
+        pfam: []
+    scoring:
+      rule: presence_any
+
+  - name: Polyamine_biosynthesis
+    description: "Putrescine / spermidine pathways (draft)."
+    evidence:
+      genes:
+        ko: []    # TODO: add KO IDs for ADC/ODC routes etc.
+        pfam: []
+    scoring:
+      rule: presence_any
+
+  - name: Sulfide_production
+    description: "Microbial hydrogen sulfide generation (draft)."
+    evidence:
+      genes:
+        ko: []    # TODO: add KO IDs (e.g., cysteine desulfhydrases)
         pfam: []
     scoring:
       rule: presence_any
