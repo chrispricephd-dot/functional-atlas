@@ -1,0 +1,36 @@
+# workflows/Snakefile — minimal demo pipeline
+# Snakemake = a workflow engine that runs steps in order based on inputs/outputs.
+# Rule = a step. Each rule declares files it needs (input) and files it creates (output).
+# The engine figures out the right order and only re‑runs steps when inputs change.
+
+# Config
+TOY_STRAINS = ["strainA", "strainB"]
+
+rule all:
+    input:
+        "outputs/potential_matrix.tsv"
+
+# 1) Make tiny toy KO lists (pretend these came from genome annotations)
+rule toy_inputs:
+    output:
+        expand("data/ko/{strain}.tsv", strain=TOY_STRAINS)
+    shell:
+        """
+        mkdir -p data/ko
+        # Each line = one KO id for that strain.
+        # strainA has K01667 (indole tnaA), strainB has K00929 (SCFA stub)
+        printf "K01667\n" > data/ko/strainA.tsv
+        printf "K00929\n" > data/ko/strainB.tsv
+        """
+
+# 2) Read all KO lists + modules.yaml → strain×module potential matrix
+rule potential_matrix:
+    input:
+        kos=expand("data/ko/{strain}.tsv", strain=TOY_STRAINS),
+        modules="modules/modules.yaml"
+    output:
+        "outputs/potential_matrix.tsv"
+    conda:
+        "../envs/atlas.yml"
+    shell:
+        "python src/make_potential_matrix.py --ko-dir data/ko --modules modules/modules.yaml --out {output}"

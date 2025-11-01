@@ -1,0 +1,25 @@
+# modules.yaml — DRAFT
+# This "module dictionary" tells the code how to turn genes → functional modules.
+# For now it's a tiny stub so you can run the demo end‑to‑end.
+# Terminology:
+# - KO = KEGG Orthology identifier (format K#####), a gene family ID used to map functions.
+# - PFAM = protein family ID used in domain-based annotations (not used in this stub).
+
+modules:
+  - name: SCFA_production
+    description: "Short‑chain fatty acids (acetate/propionate/butyrate) biosynthesis potential (stub)."
+    evidence:
+      genes:
+        ko: ["K00929", "K01034", "K00134"]  # EXAMPLE KOs only (placeholders).
+        pfam: []
+    scoring:
+      rule: presence_any   # if any listed KO present in a strain → score 1, else 0
+
+  - name: Indole_AhR
+    description: "Tryptophan → indole pathway (tnaA) as proxy for AhR‑active indole derivatives (stub)."
+    evidence:
+      genes:
+        ko: ["K01667"]     # tnaA (tryptophanase) — example KO
+        pfam: []
+    scoring:
+      rule: presence_any

@@ -1,0 +1,16 @@
+name: atlas
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - snakemake=8.11.3
+  - pandas=2.2.2
+  - numpy=1.26.4
+  - pyyaml=6.0.2
+  - matplotlib=3.9.*
+  - scipy=1.13.1
+  - biopython=1.83
+  - pip
+  - pip:
+      - pyarrow==16.1.0
