@@ -1,9 +1,23 @@
-.DS_Store
+# Local env / caches
+.conda/
+.mamba/
+Library/
+
+# Python bytecode
 __pycache__/
 *.pyc
-.env
-.venv
-.envrc
+
+# Snakemake / pipeline outputs
+results/
+
+# Raw genomes and big data that can be re-downloaded or regenerated
+data/genomes/
+genomic.gbff
+
+# VS Code et al.
+.vscode/
+.DS_Store
+
+# Snakemake internals and local outputs
 .snakemake/
 outputs/
-*.ipynb_checkpoints

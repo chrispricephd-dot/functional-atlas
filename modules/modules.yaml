@@ -59,3 +59,15 @@ modules:
         pfam: []
     scoring:
       rule: presence_any
+
+  - name: Example_weighted_module
+    description: "Demo of weighted_sum scoring"
+    evidence:
+      genes:
+        ko: ["K01667","K00929"]
+    scoring:
+      rule: weighted_sum
+      weights:
+        K01667: 1.0
+        K00929: 1.0
+      threshold: 1.5

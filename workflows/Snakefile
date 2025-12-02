@@ -1,36 +1,216 @@
-# workflows/Snakefile — minimal demo pipeline
-# Snakemake = a workflow engine that runs steps in order based on inputs/outputs.
-# Rule = a step. Each rule declares files it needs (input) and files it creates (output).
-# The engine figures out the right order and only re‑runs steps when inputs change.
+# Snakemake workflow for the strain × functional module atlas (Project 1)
+# TODO: install gutSMASH via `micromamba install -n atlas -c bioconda gutsmash` before running in real mode.
 
-# Config
-TOY_STRAINS = ["strainA", "strainB"]
+configfile: "config/atlas.yaml"
+
+MODULE_FILES = config.get("module_files", {})
+RESULT_PATHS = config.get("results", {})
+
+FINAL_MATRIX = RESULT_PATHS.get("strain_functional_matrix", "results/strain_functional_matrix.tsv")
+KO_DIR = config["inputs"]["ko_dir"]
+STRAINS = config["inputs"].get("strain_ids", [])
+if not STRAINS:
+    raise ValueError("No inputs.strain_ids listed in config/atlas.yaml")
+ASSEMBLIES_DIR = config["inputs"].get("assemblies_dir", "data/genomes")
+GUTSMASH_FEATURES = RESULT_PATHS.get("gutsmash_features", "results/genome_features/strain_bgcs.tsv")
+GUTSMASH_CLASS_MATRIX = RESULT_PATHS.get("gutsmash_class_matrix", "results/genome_features/strain_bgc_class_counts.tsv")
+GUTSMASH_MODE = (config.get("gutsmash", {}) or {}).get("mode", "dummy")
+
+GENOME_MODULES_FILE = MODULE_FILES.get("genome")
+if not GENOME_MODULES_FILE:
+    raise ValueError("Set module_files.genome in config/atlas.yaml")
+GENOME_MODULE_OUTPUT = RESULT_PATHS.get("genome_module_scores", "results/genome_module_scores.tsv")
+
+METAB_ENABLED = config.get("metabolomics_modules", {}).get("enabled", False)
+IMMUNE_ENABLED = config.get("immune_modules", {}).get("enabled", False)
+METAB_MODULE_OUTPUT = None
+IMMUNE_MODULE_OUTPUT = None
+METAB_INPUT = []
+IMMUNE_INPUT = []
+# NOTE: metabolite/immune rules remain in the file but are inactive until
+# the config toggles are flipped on and real data/scripts are wired up.
+
+def assembly_path(wc):
+    ext = ".gbff" if wc.strain.startswith("bovatus_") else ".fasta"
+    return f"{ASSEMBLIES_DIR}/{wc.strain}{ext}"
+
+KO_TABLES = expand("{ko_dir}/{strain}.tsv", ko_dir=KO_DIR, strain=STRAINS)
+GUTSMASH_JSON = expand("results/gutsmash/{strain}/{strain}.json", strain=STRAINS)
+
 
 rule all:
     input:
-        "outputs/potential_matrix.tsv"
+        FINAL_MATRIX,
+        GUTSMASH_FEATURES,
+        GUTSMASH_CLASS_MATRIX
 
-# 1) Make tiny toy KO lists (pretend these came from genome annotations)
-rule toy_inputs:
-    output:
-        expand("data/ko/{strain}.tsv", strain=TOY_STRAINS)
-    shell:
-        """
-        mkdir -p data/ko
-        # Each line = one KO id for that strain.
-        # strainA has K01667 (indole tnaA), strainB has K00929 (SCFA stub)
-        printf "K01667\n" > data/ko/strainA.tsv
-        printf "K00929\n" > data/ko/strainB.tsv
-        """
 
-# 2) Read all KO lists + modules.yaml → strain×module potential matrix
-rule potential_matrix:
+rule ko_potential_matrix:
     input:
-        kos=expand("data/ko/{strain}.tsv", strain=TOY_STRAINS),
-        modules="modules/modules.yaml"
+        kos=KO_TABLES,
+        modules=GENOME_MODULES_FILE
     output:
-        "outputs/potential_matrix.tsv"
+        GENOME_MODULE_OUTPUT
+    conda:
+        "../envs/atlas.yml"
+    params:
+        ko_dir=KO_DIR
+    shell:
+        "python src/make_potential_matrix.py --ko-dir {params.ko_dir} --modules {input.modules} --out {output}"
+
+
+if METAB_ENABLED:
+    METAB_TABLE = config["inputs"].get("metabolomics_table")
+    METAB_MODULE_FILE = MODULE_FILES.get("metabolite")
+    METAB_MODULE_OUTPUT = RESULT_PATHS.get("metabolite_module_scores", "results/metabolite_module_scores.tsv")
+    if METAB_ENABLED and (not METAB_TABLE or not METAB_MODULE_FILE):
+        raise ValueError("Enable metabolomics modules only when table + module_files.metabolite are set")
+    METAB_INPUT = METAB_MODULE_OUTPUT
+
+    rule metabolite_module_scores:
+        input:
+            table=METAB_TABLE,
+            modules=METAB_MODULE_FILE
+        output:
+            METAB_MODULE_OUTPUT
+        conda:
+            "../envs/atlas.yml"
+        shell:
+            (
+                "python src/aggregate_signal_modules.py "
+                "--table {input.table} "
+                "--modules {input.modules} "
+                "--id-column strain_id "
+                "--feature-column metabolite_name "
+                "--value-column value "
+                "--out {output}"
+            )
+
+
+if IMMUNE_ENABLED:
+    IMMUNE_TABLE = config["inputs"].get("immune_readouts_table")
+    IMMUNE_MODULE_FILE = MODULE_FILES.get("immune")
+    IMMUNE_MODULE_OUTPUT = RESULT_PATHS.get("immune_module_scores", "results/immune_module_scores.tsv")
+    if IMMUNE_ENABLED and (not IMMUNE_TABLE or not IMMUNE_MODULE_FILE):
+        raise ValueError("Enable immune modules only when table + module_files.immune are set")
+    IMMUNE_INPUT = IMMUNE_MODULE_OUTPUT
+
+    rule immune_module_scores:
+        input:
+            table=IMMUNE_TABLE,
+            modules=IMMUNE_MODULE_FILE
+        output:
+            IMMUNE_MODULE_OUTPUT
+        conda:
+            "../envs/atlas.yml"
+        shell:
+            (
+                "python src/aggregate_signal_modules.py "
+                "--table {input.table} "
+                "--modules {input.modules} "
+                "--id-column strain_id "
+                "--feature-column readout_type "
+                "--value-column value "
+                "--out {output}"
+            )
+
+
+if GUTSMASH_MODE == "dummy":
+
+    rule gutsmash:
+        input:
+            assembly_path
+        output:
+            json="results/gutsmash/{strain}/{strain}.json"
+        run:
+            import json, os
+
+            os.makedirs(os.path.dirname(output.json), exist_ok=True)
+            data = {
+                "records": [
+                    {
+                        "id": wildcards.strain,
+                        "features": [
+                            {
+                                "type": "region",
+                                "location": "[1:1000]",
+                                "qualifiers": {
+                                    "region_number": ["1"],
+                                    "product": ["dummy_class"],
+                                    "product_prediction": ["unknown"],
+                                },
+                            }
+                        ],
+                    }
+                ]
+            }
+            with open(output.json, "w") as fh:
+                json.dump(data, fh)
+
+else:
+
+    rule gutsmash:
+        input:
+            assembly_path
+        output:
+            json="results/gutsmash/{strain}/{strain}.json"
+        params:
+            out_dir=lambda wildcards: f"results/gutsmash/{wildcards.strain}"
+        shell:
+            "rm -rf {params.out_dir} && gutsmash --genefinding-tool none --output-dir {params.out_dir} {input}"
+
+
+rule parse_gutsmash:
+    input:
+        reports=GUTSMASH_JSON
+    output:
+        GUTSMASH_FEATURES
+    params:
+        strains=" ".join(STRAINS),
+        reports_dir="results/gutsmash"
+    shell:
+        (
+            "python src/parse_gutsmash.py "
+            "--reports-dir {params.reports_dir} "
+            "--strains {params.strains} "
+            "--out {output}"
+        )
+
+
+rule bgc_class_matrix:
+    input:
+        GUTSMASH_FEATURES
+    output:
+        GUTSMASH_CLASS_MATRIX
     conda:
         "../envs/atlas.yml"
     shell:
-        "python src/make_potential_matrix.py --ko-dir data/ko --modules modules/modules.yaml --out {output}"
+        "python src/make_bgc_class_matrix.py --bgc-table {input} --out {output}"
+
+
+rule strain_functional_matrix:
+    input:
+        genome=GENOME_MODULE_OUTPUT,
+        metabolite=METAB_INPUT,
+        immune=IMMUNE_INPUT,
+        bgc=GUTSMASH_FEATURES,
+        bgc_class=GUTSMASH_CLASS_MATRIX
+    output:
+        FINAL_MATRIX
+    conda:
+        "../envs/atlas.yml"
+    params:
+        metabolite=lambda wildcards, input: (f"--metabolite {input.metabolite}" if isinstance(input.metabolite, str) and input.metabolite else ""),
+        immune=lambda wildcards, input: (f"--immune {input.immune}" if isinstance(input.immune, str) and input.immune else ""),
+        bgc=lambda wildcards, input: f"--bgc {input.bgc}" if input.bgc else "",
+        bgc_class=lambda wildcards, input: f"--bgc-class {input.bgc_class}" if input.bgc_class else ""
+    shell:
+        (
+            "python src/build_strain_functional_matrix.py "
+            "--genome {input.genome} "
+            "{params.metabolite} "
+            "{params.immune} "
+            "{params.bgc} "
+            "{params.bgc_class} "
+            "--out {output}"
+        )

@@ -1,0 +1,69 @@
+# Genome-derived functional modules (placeholder draft)
+# Copied from the starter modules/modules.yaml so the workflow can run out-of-box.
+
+modules:
+  - name: SCFA_butyrate_biosynthesis
+    description: "Butyrate production potential (structure draft; fill KOs later)."
+    evidence:
+      genes:
+        ko: []    # TODO: add KO IDs for core butyrate routes
+        pfam: []
+    scoring:
+      rule: presence_any
+
+  - name: SCFA_propionate_biosynthesis
+    description: "Propionate production potential (structure draft; fill KOs later)."
+    evidence:
+      genes:
+        ko: []    # TODO: add KO IDs for propanediol/succinate routes
+        pfam: []
+    scoring:
+      rule: presence_any
+
+  - name: Indole_AhR
+    description: "Tryptophan → indole as proxy for AhR-active indole derivatives (draft)."
+    evidence:
+      genes:
+        ko: ["K01667"]  # tnaA (example; keep as placeholder)
+        pfam: []
+    scoring:
+      rule: presence_any
+
+  - name: Bile_acid_transformations
+    description: "Primary ↔ secondary bile acid conversions (draft)."
+    evidence:
+      genes:
+        ko: []    # TODO: add KO IDs (e.g., 7α/7β-dehydroxylation pathway anchors)
+        pfam: []
+    scoring:
+      rule: presence_any
+
+  - name: Polyamine_biosynthesis
+    description: "Putrescine / spermidine pathways (draft)."
+    evidence:
+      genes:
+        ko: []    # TODO: add KO IDs for ADC/ODC routes etc.
+        pfam: []
+    scoring:
+      rule: presence_any
+
+  - name: Sulfide_production
+    description: "Microbial hydrogen sulfide generation (draft)."
+    evidence:
+      genes:
+        ko: []    # TODO: add KO IDs (e.g., cysteine desulfhydrases)
+        pfam: []
+    scoring:
+      rule: presence_any
+
+  - name: Example_weighted_module
+    description: "Demo of weighted_sum scoring"
+    evidence:
+      genes:
+        ko: ["K01667","K00929"]
+    scoring:
+      rule: weighted_sum
+      weights:
+        K01667: 1.0
+        K00929: 1.0
+      threshold: 1.5

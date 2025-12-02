@@ -1,0 +1,15 @@
+# Example schema for table QC
+columns:
+  sample_id:
+    type: string
+    required: true
+    unique: true
+  species:
+    type: category
+    allowed: ["Bacteroides", "Roseburia", "Prevotella"]
+  score:
+    type: number
+    min: 0
+    max: 1
+  date:
+    type: date

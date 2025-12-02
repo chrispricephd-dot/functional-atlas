@@ -1,0 +1,13 @@
+# Placeholder immune module definitions.
+# Update with real cytokine/reporters when those assays are integrated.
+
+modules:
+  - name: IL10_module
+    description: "Average IL-10 skewing markers."
+    readouts: ["IL-10", "IL-10_supernatant"]
+    aggregation: mean
+
+  - name: NFkB_activation
+    description: "NF-κB reporter / cytokine panel."
+    readouts: ["NFkB_reporter", "TNF"]
+    aggregation: mean

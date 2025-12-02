@@ -1,0 +1,13 @@
+# Placeholder metabolite module definitions.
+# Fill in module names + metabolite sets when metabolomics data are ready.
+
+modules:
+  - name: SCFA_panel
+    description: "Average of short-chain fatty acids (acetate, propionate, butyrate)."
+    metabolites: ["acetate", "propionate", "butyrate"]
+    aggregation: mean
+
+  - name: Aromatic_derivatives
+    description: "Proxy for tryptophan/tyrosine catabolites linked to AhR signaling."
+    metabolites: ["indole-3-acetate", "indole-3-lactate"]
+    aggregation: mean

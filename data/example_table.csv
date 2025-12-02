@@ -1,0 +1,7 @@
+sample_id,species,score,date,flag
+S1,Bacteroides,0.91,2025-01-05,yes
+S2,Roseburia,0.10,2025-02-10,no
+S3,Prevotella,0.55,2025-03-15,yes
+S4,Unknown,1.20,2025-03-31,no
+S5,,0.33,not-a-date,YES
+S5,Bacteroides,0.20,2025-04-10,no

@@ -1,0 +1,39 @@
+# Master configuration for Project 1 (strain × functional module atlas)
+#
+# Tweak these paths/lists when you add real data. Keeping them here (instead of
+# hard-coding inside the Snakefile) makes the workflow reproducible/configurable.
+
+inputs:
+  strain_ids:
+    - bovatus_GCA025146775
+  ko_dir: data/ko
+  strains_table: data/strains.tsv              # optional; used later for metadata joins
+  metabolomics_table: data/metabolomics.tsv   # fill when metabolomics data available
+  immune_readouts_table: data/immune_readouts.tsv
+  assemblies_dir: data/genomes
+
+gutsmash:
+  mode: real     # set to "dummy" for fast placeholders
+
+module_files:
+  genome: config/modules/genome_modules.yaml
+  metabolite: config/modules/metabolite_modules.yaml
+  immune: config/modules/immune_modules.yaml
+
+metabolomics_modules:
+  enabled: true
+
+immune_modules:
+  enabled: false
+
+results:
+  genome_module_scores: results/genome_module_scores.tsv
+  metabolite_module_scores: results/metabolite_module_scores.tsv
+  immune_module_scores: results/immune_module_scores.tsv
+  strain_functional_matrix: results/strain_functional_matrix.tsv
+  gutsmash_features: results/genome_features/strain_bgcs.tsv
+  gutsmash_class_matrix: results/genome_features/strain_bgc_class_counts.tsv
+  qc_dir: results/qc/strain_functional_matrix
+
+qc:
+  schema: null     # set to e.g. schemas/strain_functional_matrix.yaml when available
