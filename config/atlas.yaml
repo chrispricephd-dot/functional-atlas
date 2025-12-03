@@ -3,9 +3,12 @@
 # Tweak these paths/lists when you add real data. Keeping them here (instead of
 # hard-coding inside the Snakefile) makes the workflow reproducible/configurable.
 
+# Real atlas strains (one row per strain in data/strains.tsv). sim*.fasta are toy genomes for tests and not included by default.
 inputs:
   strain_ids:
     - bovatus_GCA025146775
+    - aintestini_GCA_025144545.1
+    - buniformis_GCA0251474851
   ko_dir: data/ko
   strains_table: data/strains.tsv              # optional; used later for metadata joins
   metabolomics_table: data/metabolomics.tsv   # fill when metabolomics data available
@@ -19,12 +22,20 @@ module_files:
   genome: config/modules/genome_modules.yaml
   metabolite: config/modules/metabolite_modules.yaml
   immune: config/modules/immune_modules.yaml
+eggnog:
+  emapper_cmd: "emapper.py"
+  threads: 4
 
 metabolomics_modules:
   enabled: true
 
 immune_modules:
   enabled: false
+eggnog:
+  # Use the full path that "which emapper.py" prints from the eggnog-mapper env,
+  # or just "emapper.py" if it's on PATH.
+  emapper_cmd: "/usr/local/Cellar/micromamba/2.3.3_2/envs/eggnog-mapper/bin/emapper.py"
+  threads: 4
 
 results:
   genome_module_scores: results/genome_module_scores.tsv

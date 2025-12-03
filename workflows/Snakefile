@@ -12,9 +12,14 @@ STRAINS = config["inputs"].get("strain_ids", [])
 if not STRAINS:
     raise ValueError("No inputs.strain_ids listed in config/atlas.yaml")
 ASSEMBLIES_DIR = config["inputs"].get("assemblies_dir", "data/genomes")
+EGGNOG_CFG = config.get("eggnog", {})
+EMAPPER_CMD = EGGNOG_CFG.get("emapper_cmd", "emapper.py")
+EGGNOG_THREADS = int(EGGNOG_CFG.get("threads", 4))
 GUTSMASH_FEATURES = RESULT_PATHS.get("gutsmash_features", "results/genome_features/strain_bgcs.tsv")
 GUTSMASH_CLASS_MATRIX = RESULT_PATHS.get("gutsmash_class_matrix", "results/genome_features/strain_bgc_class_counts.tsv")
 GUTSMASH_MODE = (config.get("gutsmash", {}) or {}).get("mode", "dummy")
+# TODO: point STRAIN_METADATA to a real one-row-per-strain table when available.
+STRAIN_METADATA = config["inputs"].get("strains_table") or RESULT_PATHS.get("strain_metadata", "results/strain_metadata.tsv")
 
 GENOME_MODULES_FILE = MODULE_FILES.get("genome")
 if not GENOME_MODULES_FILE:
@@ -31,8 +36,7 @@ IMMUNE_INPUT = []
 # the config toggles are flipped on and real data/scripts are wired up.
 
 def assembly_path(wc):
-    ext = ".gbff" if wc.strain.startswith("bovatus_") else ".fasta"
-    return f"{ASSEMBLIES_DIR}/{wc.strain}{ext}"
+    return f"{ASSEMBLIES_DIR}/{wc.strain}.gbff"
 
 KO_TABLES = expand("{ko_dir}/{strain}.tsv", ko_dir=KO_DIR, strain=STRAINS)
 GUTSMASH_JSON = expand("results/gutsmash/{strain}/{strain}.json", strain=STRAINS)
@@ -43,6 +47,50 @@ rule all:
         FINAL_MATRIX,
         GUTSMASH_FEATURES,
         GUTSMASH_CLASS_MATRIX
+
+
+rule proteins_from_gbff:
+    input:
+        "data/genomes/{strain}.gbff"
+    output:
+        "results/proteins/{strain}.faa"
+    conda:
+        "../envs/atlas.yml"
+    shell:
+        "python src/gbff_to_proteins.py --in {input} --out {output} --strain {wildcards.strain}"
+
+
+rule eggnog_mapper:
+    input:
+        "results/proteins/{strain}.faa"
+    output:
+        "results/eggnog/{strain}/{strain}.emapper.tsv"
+    threads:
+        EGGNOG_THREADS
+    conda:
+        "../envs/atlas.yml"
+    params:
+        out_dir=lambda wc: f"results/eggnog/{wc.strain}"
+    shell:
+        (
+            "{EMAPPER_CMD} "
+            "-i {input} "
+            "-o {wildcards.strain} "
+            "--output_dir {params.out_dir} "
+            "--cpu {threads} "
+            "&& mv {params.out_dir}/{wildcards.strain}.emapper.annotations {output}"
+        )
+
+
+rule ko_table_from_eggnog:
+    input:
+        "results/eggnog/{strain}/{strain}.emapper.tsv"
+    output:
+        "data/ko/{strain}.tsv"
+    conda:
+        "../envs/atlas.yml"
+    shell:
+        "python src/eggnog_to_ko_table.py --eggnog {input} --strain {wildcards.strain} --out {output}"
 
 
 rule ko_potential_matrix:
@@ -177,7 +225,7 @@ rule parse_gutsmash:
         )
 
 
-rule bgc_class_matrix:
+rule strain_bgc_class_counts:
     input:
         GUTSMASH_FEATURES
     output:
@@ -185,32 +233,31 @@ rule bgc_class_matrix:
     conda:
         "../envs/atlas.yml"
     shell:
-        "python src/make_bgc_class_matrix.py --bgc-table {input} --out {output}"
+        "python src/build_strain_bgc_class_counts.py --strain-bgcs {input} --out {output}"
 
 
 rule strain_functional_matrix:
     input:
+        metadata=STRAIN_METADATA,
         genome=GENOME_MODULE_OUTPUT,
         metabolite=METAB_INPUT,
         immune=IMMUNE_INPUT,
-        bgc=GUTSMASH_FEATURES,
         bgc_class=GUTSMASH_CLASS_MATRIX
     output:
         FINAL_MATRIX
     conda:
         "../envs/atlas.yml"
     params:
-        metabolite=lambda wildcards, input: (f"--metabolite {input.metabolite}" if isinstance(input.metabolite, str) and input.metabolite else ""),
-        immune=lambda wildcards, input: (f"--immune {input.immune}" if isinstance(input.immune, str) and input.immune else ""),
-        bgc=lambda wildcards, input: f"--bgc {input.bgc}" if input.bgc else "",
-        bgc_class=lambda wildcards, input: f"--bgc-class {input.bgc_class}" if input.bgc_class else ""
+        metabolite=lambda wildcards, input: (f"--metabolite-modules {input.metabolite}" if isinstance(input.metabolite, str) and input.metabolite else ""),
+        immune=lambda wildcards, input: (f"--immune-modules {input.immune}" if isinstance(input.immune, str) and input.immune else ""),
+        bgc_class=lambda wildcards, input: f"--bgc-class-counts {input.bgc_class}" if input.bgc_class else "",
     shell:
         (
             "python src/build_strain_functional_matrix.py "
-            "--genome {input.genome} "
+            "--strain-metadata {input.metadata} "
+            "--genome-modules {input.genome} "
             "{params.metabolite} "
             "{params.immune} "
-            "{params.bgc} "
             "{params.bgc_class} "
             "--out {output}"
         )
