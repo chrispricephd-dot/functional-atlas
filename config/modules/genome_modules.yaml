@@ -1,69 +1,1133 @@
-# Genome-derived functional modules (placeholder draft)
-# Copied from the starter modules/modules.yaml so the workflow can run out-of-box.
+# Genome module definitions for the functional atlas
+# Layer: genome (KO/BGC-based modules)
+# Version: v1.0 (frozen)
+# Description:
+#   - Custom KO/BGC-based genome modules for immune-relevant gut microbial functions.
+#   - Includes SCFAs, polyamines, TMA, histamine, indoles, bile acids, etc.
+#   - Route-level modules live here; final gm__* features in the strain matrix are aggregates.
+# Notes:
+#   - Simulated samples are still scored internally in the atlas,
+#     but have been removed from the final strain functional matrix layer.
+#   - Do NOT change scoring logic, only metadata/documentation.
 
-modules:
-  - name: SCFA_butyrate_biosynthesis
-    description: "Butyrate production potential (structure draft; fill KOs later)."
-    evidence:
-      genes:
-        ko: []    # TODO: add KO IDs for core butyrate routes
-        pfam: []
-    scoring:
-      rule: presence_any
+- id: SCFA_butyrate_biosynthesis
+  meta:
+    version: "v1.0"
+    category: "SCFA_butyrate"
+    biological_goal: "Detect genomic potential for SCFA butyrate biosynthesis."
+  label: "SCFA: butyrate biosynthesis"
+  category: SCFA
+  version: "0.1"
+  description: >
+    Canonical bacterial routes that produce butyrate, focusing on the
+    terminal steps from butyryl-CoA to butyrate.
+  required_kos:
+    - K00929    # buk: butyrate kinase
+    - K00634    # ptb: phosphotransbutyrylase
+    - K01034    # BCoAT: butyryl-CoA:acetate CoA-transferase
+  supporting_kos:
+    - K07107    # alternative CoA-transferase / related enzymes
+  scoring:
+    rule: weighted_fraction
+    required_weight: 0.8
+    supporting_weight: 0.2
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
 
-  - name: SCFA_propionate_biosynthesis
-    description: "Propionate production potential (structure draft; fill KOs later)."
-    evidence:
-      genes:
-        ko: []    # TODO: add KO IDs for propanediol/succinate routes
-        pfam: []
-    scoring:
-      rule: presence_any
+- id: SCFA_acetate_acetylCoA_PtaAck
+  meta:
+    version: "v1.0"
+    category: "SCFA_acetate"
+    biological_goal: "Detect genomic potential for SCFA acetate acetylCoA PtaAck."
+  label: "Acetate from acetyl-CoA via Pta–Ack overflow"
+  category: SCFA
+  version: "0.1"
+  description: >
+    Genomic potential for acetate production via the canonical phosphotransacetylase–acetate kinase
+    (Pta–Ack) overflow route from acetyl-CoA.
+  required_kos:
+    - K00925        # AckA, acetate kinase
+  redundancy_groups:
+    - [K00625, K13788, K15024]   # Pta canonical and variants (acetyl-CoA → acetyl-phosphate)
+  supporting_kos:
+    - K00656        # pflB, pyruvate formate-lyase
+    - K00161        # PDH E1 alpha
+    - K00162        # PDH E1 beta
+    - K00163        # PDH E2
+    - K00382        # PDH E3
+    - K01895        # acs, acetyl-CoA synthetase
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
 
-  - name: Indole_AhR
-    description: "Tryptophan → indole as proxy for AhR-active indole derivatives (draft)."
-    evidence:
-      genes:
-        ko: ["K01667"]  # tnaA (example; keep as placeholder)
-        pfam: []
-    scoring:
-      rule: presence_any
+- id: Histamine_biosynthesis_simple
+  meta:
+    version: "v1.0"
+    category: "histamine"
+    biological_goal: "Detect genomic potential for Histamine biosynthesis simple."
+  label: "Histamine biosynthesis (simple Hdc systems)"
+  category: genome
+  version: "0.1.0"
+  description: >
+    Histamine biosynthesis via histidine decarboxylase (HdcA) with supporting histidine transport
+    and biosynthesis genes; covers pyruvoyl and PLP-type HDC systems.
+  required_kos:
+    - K01590        # HdcA histidine decarboxylase (EC 4.1.1.22)
+  redundancy_groups: []
+  supporting_kos:
+    - K03294        # HdcP-like basic AA/polyamine antiporter (tentative proxy)
+    - K03758        # aaxC amino acid antiporter
+    - K03759        # adiC arginine/agmatine (histamine) antiporter
+    - K20265        # gadC glutamate/GABA (and histidine) antiporter
+    - K01892        # hisS histidyl-tRNA synthetase (cluster adjacency)
+    - K02502        # hisZ regulatory subunit, histidine biosynthesis
+    - K10014        # hisJ histidine ABC SBP
+    - K10015        # hisM histidine ABC permease
+    - K10016        # hisQ histidine ABC permease
+    - K10017        # hisP histidine ABC ATP-binding subunit
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+    weights:
+      K01590: 1.0
 
-  - name: Bile_acid_transformations
-    description: "Primary ↔ secondary bile acid conversions (draft)."
-    evidence:
-      genes:
-        ko: []    # TODO: add KO IDs (e.g., 7α/7β-dehydroxylation pathway anchors)
-        pfam: []
-    scoring:
-      rule: presence_any
+- id: Histamine_biosynthesis_histArg_threeComponent_routeC
+  meta:
+    version: "v1.0"
+    category: "histamine"
+    biological_goal: "Detect genomic potential for Histamine biosynthesis histArg threeComponent routeC."
+  label: "Histamine biosynthesis (histidine/arginine three-component system)"
+  category: genome
+  version: "0.1.0"
+  description: >
+    Histamine biosynthesis via histidine decarboxylase plus arginine decarboxylase and a shared
+    cationic amino acid antiporter, representing the histidine/arginine three-component
+    decarboxylation system.
+  required_kos:
+    - K01590        # HdcA histidine decarboxylase
+  redundancy_groups:
+    - [K03758, K03759, K20265]                # AA antiporter step: aaxC / adiC / gadC
+    - [K02626, K01583, K01584, K01585]        # ArgDC step: aaxB / adiA / argDC / speA family
+  supporting_kos:
+    - K03294        # HdcP-like basic AA/polyamine antiporter (non-specific backup)
+    - K01892        # hisS
+    - K02502        # hisZ
+    - K10014        # hisJ
+    - K10015        # hisM
+    - K10016        # hisQ
+    - K10017        # hisP
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+    weights:
+      K01590: 0.5
+      K03758: 0.25
+      K03759: 0.25
+      K20265: 0.25
+      K02626: 0.25
+      K01583: 0.25
+      K01584: 0.25
+      K01585: 0.25
 
-  - name: Polyamine_biosynthesis
-    description: "Putrescine / spermidine pathways (draft)."
-    evidence:
-      genes:
-        ko: []    # TODO: add KO IDs for ADC/ODC routes etc.
-        pfam: []
-    scoring:
-      rule: presence_any
+- id: Histamine_biosynthesis
+  meta:
+    version: "v1.0"
+    category: "histamine"
+    biological_goal: "Detect genomic potential for Histamine biosynthesis."
+  label: "Histamine biosynthesis (global)"
+  category: genome
+  version: "0.1.0"
+  description: >
+    Global histamine biosynthesis potential, aggregating simple histidine decarboxylase systems
+    and histidine/arginine three-component decarboxylation modules.
+  required_kos: []
+  redundancy_groups: []
+  supporting_kos: []
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
 
-  - name: Sulfide_production
-    description: "Microbial hydrogen sulfide generation (draft)."
-    evidence:
-      genes:
-        ko: []    # TODO: add KO IDs (e.g., cysteine desulfhydrases)
-        pfam: []
-    scoring:
-      rule: presence_any
+- id: Bile_secondary_7a_bai_routeA
+  meta:
+    version: "v1.0"
+    category: "bile_acid"
+    biological_goal: "Detect genomic potential for Bile secondary 7a bai routeA."
+  label: "Secondary BAs: 7α-dehydroxylation (bai, canonical)"
+  category: bile_acid
+  version: "1.0.0"
+  description: >
+    Bai-encoded 7α-dehydroxylation of unconjugated primary bile acids (CA/CDCA) to 7-deoxy secondary
+    bile acids (DCA/LCA) in classical Clostridial 7α-dehydroxylators.
+  required_kos:
+    - K15868  # baiB, BA-CoA ligase
+    - K15869  # baiA, 3α-HSDH-CoA
+    - K15870  # baiCD, Δ4 oxidoreductase/desaturase
+    - K15872  # baiE, 7α-dehydratase (signature step)
+    - K07007  # baiN, Δ4,6-reductase (tentative-essential)
+  redundancy_groups: []
+  supporting_kos:
+    - K01442  # BSH (community-level deconjugation)
+    - K01434  # PVA-like CGH, tentative
+    - K24041  # PVA-like CGH, tentative
+    - K03453  # BASS transporter, tentative baiG proxy
+    - K00038  # 3α-HSDH
+    - K15871  # baiF, BA CoA-transferase
+    - K15873  # baiH, oxidoreductase
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
 
-  - name: Example_weighted_module
-    description: "Demo of weighted_sum scoring"
-    evidence:
-      genes:
-        ko: ["K01667","K00929"]
-    scoring:
-      rule: weighted_sum
-      weights:
-        K01667: 1.0
-        K00929: 1.0
-      threshold: 1.5
+- id: Bile_secondary_7b_bai_routeB
+  meta:
+    version: "v1.0"
+    category: "bile_acid"
+    biological_goal: "Detect genomic potential for Bile secondary 7b bai routeB."
+  label: "Secondary BAs: 7β-dehydroxylation branch (bai, UDCA/7β)"
+  category: bile_acid
+  version: "1.0.0"
+  description: >
+    Bai-encoded 7β branch converting UDCA/7β-hydroxy bile acids to LCA in bai-positive Clostridia.
+  required_kos:
+    - K15868  # baiB, BA-CoA ligase (UDCA)
+    - K15869  # baiA, 3α-HSDH-CoA
+    - K15873  # baiH, 7β-specific oxidoreductase
+    - K15874  # baiI, 7β-dehydratase (tentative-essential)
+    - K07007  # baiN, Δ4,6-reductase (tentative-essential)
+  redundancy_groups: []
+  supporting_kos:
+    - K01442  # BSH
+    - K01434  # PVA-like CGH, tentative
+    - K24041  # PVA-like CGH, tentative
+    - K03453  # BASS transporter, tentative baiG proxy
+    - K15870  # baiCD, shared 7α branch enzyme
+    - K15872  # baiE, 7α-dehydratase
+    - K15871  # baiF, BA CoA-transferase
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: Bile_secondary_UDCA_epimerization_routeC
+  meta:
+    version: "v1.0"
+    category: "bile_acid"
+    biological_goal: "Detect genomic potential for Bile secondary UDCA epimerization routeC."
+  label: "Secondary BAs: UDCA formation via 7α/7β-HSDH (non-bai)"
+  category: bile_acid
+  version: "1.0.0"
+  description: >
+    7α/7β-hydroxysteroid dehydrogenase pathway converting CDCA/LCA via 7-oxo intermediates to UDCA.
+  required_kos:
+    - K00076  # 7α-HSDH
+    - K23231  # 7β-HSDH
+  redundancy_groups: []
+  supporting_kos:
+    - K01442  # BSH
+    - K01434  # PVA-like CGH, tentative
+    - K24041  # PVA-like CGH, tentative
+    - K00038  # 3α-HSDH
+    - K22604  # 3β-HSDH1
+    - K22607  # 3β-HSDH2
+    - K15868  # baiB (context)
+    - K15869  # baiA
+    - K15870  # baiCD
+    - K15872  # baiE
+    - K15873  # baiH
+    - K15874  # baiI
+    - K07007  # baiN
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: SCFA_acetate_pyruvateOxidase
+  meta:
+    version: "v1.0"
+    category: "SCFA_acetate"
+    biological_goal: "Detect genomic potential for SCFA acetate pyruvateOxidase."
+  label: "Acetate from pyruvate oxidase (PoxB/CidC) route"
+  category: SCFA
+  version: "0.1"
+  description: >
+    Genomic potential for acetate production via membrane-linked pyruvate:quinone oxidoreductase /
+    pyruvate oxidase (PoxB/CidC-type) with AckA.
+  required_kos:
+    - K00156        # poxB/cidC-like, pyruvate dehydrogenase (quinone) / pyruvate oxidase
+    - K00925        # ackA, acetate kinase
+  redundancy_groups:
+    - [K00156]      # placeholder OR-group for pyruvate oxidase step
+  supporting_kos:
+    - K00625        # Pta, canonical
+    - K13788        # Pta variant
+    - K15024        # Pta variant
+    - K01895        # Acs, acetyl-CoA synthetase
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: SCFA_acetate_WoodLjungdahl
+  meta:
+    version: "v1.0"
+    category: "SCFA_acetate"
+    biological_goal: "Detect genomic potential for SCFA acetate WoodLjungdahl."
+  label: "Acetate via Wood–Ljungdahl acetogenesis (CO2/H2 → acetate)"
+  category: SCFA
+  version: "0.1"
+  description: >
+    Genomic potential for acetate production via the Wood–Ljungdahl (reductive acetyl-CoA) pathway
+    plus Pta–Ack, as in gut acetogens that reduce CO₂/H₂ to acetate.
+  required_kos:
+    - K00123        # FDH alpha (CO₂ → formate)
+    - K01938        # fhs, formate–THF ligase
+    - K01491        # folD, 10-formyl-THF dehydrogenase/cyclohydrolase
+    - K00297        # metF, methylenetetrahydrofolate reductase
+    - K15023        # acsE, methyltransferase (5-methyl-THF → methyl-corrinoid)
+    - K00198        # cooS/acsA, CODH catalytic
+    - K14138        # acsB, acetyl-CoA synthase (ACS)
+    - K00925        # AckA, acetate kinase
+  redundancy_groups:
+    - [K00123, K05299]            # FDH alpha OR-group
+    - [K14138, K00194, K00197]    # ACS/CODH OR-group
+    - [K00625, K13788, K15024]    # Pta step OR-group
+  supporting_kos:
+    - K00122        # FDH beta
+    - K00124        # FDH gamma
+    - K00125        # FDH delta
+    - K00126        # FDH epsilon
+    - K00127        # FDH iron-sulfur
+    - K00192        # CODH accessory
+    - K00193        # CODH accessory
+    - K00194        # CODH/ACS accessory
+    - K00195        # CODH/ACS accessory
+    - K00196        # CODH/ACS accessory
+    - K00197        # CODH/ACS accessory
+    - K01895        # Acs, acetyl-CoA synthetase
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: SCFA_acetate_biosynthesis
+  meta:
+    version: "v1.0"
+    category: "SCFA_acetate"
+    biological_goal: "Detect genomic potential for SCFA acetate biosynthesis."
+  label: "Acetate biosynthesis (any route)"
+  category: SCFA
+  version: "0.1"
+  description: >
+    Aggregate genome-level potential for acetate production via Pta–Ack overflow, pyruvate oxidase,
+    or Wood–Ljungdahl acetogenesis routes.
+  required_kos: []
+  supporting_kos: []
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: Indole_AhR
+  meta:
+    version: "v1.0"
+    category: "indole"
+    biological_goal: "Detect genomic potential for Indole AhR."
+  label: "Indole-derived AhR ligand biosynthesis (extended)"
+  category: indole
+  version: "0.1"
+  description: >
+    Aggregate genome-level potential for producing AhR-active indole metabolites (IPA, IAld/IAA,
+    tryptamine-derived ligands) via Indole_IPA, Indole_IAld_IAA, and Indole_tryptamine routes.
+  required_kos: []
+  redundancy_groups: []
+  supporting_kos: []
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: Bile_BSH_primary_routeA
+  meta:
+    version: "v1.0"
+    category: "bile_acid"
+    biological_goal: "Detect genomic potential for Bile BSH primary routeA."
+  label: "Bile acids: BSH deconjugation (primary, canonical)"
+  category: bile_acid
+  version: "1.0.0"
+  description: >
+    Canonical microbial bile salt hydrolase (BSH, EC 3.5.1.24)–mediated deconjugation of host-derived
+    conjugated primary bile acids (glyco-/tauro-CA, glyco-/tauro-CDCA) to unconjugated primary bile acids.
+  required_kos:
+    # S4 BSH deconjugation: conjugated BA (G/T-CA, G/T-CDCA) -> unconjugated BA + gly/taur
+    - K01442        # bsh/cbh: choloylglycine hydrolase / bile salt hydrolase
+  redundancy_groups: []
+  supporting_kos:
+    # S3 bile acid transport / exposure (context)
+    - K03453        # bile acid:Na+ symporter (BASS family)
+    # S6 downstream secondary BA / bai pathway (context)
+    - K15868        # baiB, bile acid-CoA ligase
+    - K15869        # baiA, 3alpha-hydroxy BA-CoA dehydrogenase
+    - K15870        # baiCD, 3-oxo-BA-CoA dehydrogenase/desaturase
+    - K15872        # baiE, 7alpha-dehydratase
+    - K15871        # baiF, bile acid CoA-transferase
+    - K15873        # baiH, oxidoreductase
+    - K15874        # baiI, 7beta-dehydratase
+    - K07007        # baiN, delta4,6-reductase/oxidoreductase
+    # PVA-like CGH enzymes (not BSH; flags only)
+    # - K01434        # penicillin G amidase (PVA-type CGH)
+    # - K24041        # penicillin V amidase (PVA-type CGH)
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: Bile_BSH_primary_deconjugation
+  meta:
+    version: "v1.0"
+    category: "bile_acid"
+    biological_goal: "Detect genomic potential for Bile BSH primary deconjugation."
+  label: "Bile acids: primary bile salt deconjugation (aggregate)"
+  category: bile_acid
+  version: "1.0.0"
+  description: >
+    Aggregate primary bile salt deconjugation potential via canonical BSH routes.
+  required_kos: []
+  redundancy_groups: []
+  supporting_kos: []
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: TMA_choline_CutC
+  meta:
+    version: "v1.0"
+    category: "TMA"
+    biological_goal: "Detect genomic potential for TMA choline CutC."
+  label: "TMA biosynthesis – choline → TMA (CutC/D route)"
+  category: genome_TMA
+  version: 1
+  description: >
+    Choline-to-TMA via the glycyl-radical choline TMA-lyase CutC with activase
+    CutD, as encoded in the cut cluster of anaerobic gut bacteria.
+  required_kos:
+    - K20037        # CutD – radical SAM activase for CutC
+    - K20038        # CutC – choline TMA-lyase (glycyl radical)
+  redundancy_groups: []
+  supporting_kos:
+    - K02168        # betT-like; BCCT/ABC-type betaine/choline transporter
+    - K05020        # opuD/betL; BCCT betaine/choline/carnitine transporter
+    - K00108        # betA; choline dehydrogenase (choline -> betaine aldehyde)
+    - K00130        # betB; betaine-aldehyde dehydrogenase (-> betaine)
+    - K17755        # codA; choline oxidase (two-step choline -> betaine)
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: TMA_betaine_Grd
+  meta:
+    version: "v1.0"
+    category: "TMA"
+    biological_goal: "Detect genomic potential for TMA betaine Grd."
+  label: "TMA biosynthesis – glycine betaine → TMA (Grd route)"
+  category: genome_TMA
+  version: 1
+  description: >
+    Glycine betaine-to-TMA via the glycine/betaine reductase B-component
+    (GrdH/I) in strict anaerobes.
+  required_kos: []
+  redundancy_groups:
+    - [K21579, K21578]  # GrdH/GrdI – betaine reductase B-component (OR)
+  supporting_kos:
+    - K02168        # betT-like; betaine/choline transporter (BCCT/ABC-type)
+    - K05020        # opuD/betL; BCCT betaine transporter
+    - K21576        # grdD; reductase complex C subunit alpha
+    - K21577        # grdC; reductase complex C subunit beta
+    - K10670        # grdA; reductase complex A (thioredoxin-dependent)
+    - K10671        # grdE; B-subunit processing enzyme
+    - K10672        # grdB; glycine reductase B subunit gamma
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: TMA_carnitine_CntAB
+  meta:
+    version: "v1.0"
+    category: "TMA"
+    biological_goal: "Detect genomic potential for TMA carnitine CntAB."
+  label: "TMA biosynthesis – carnitine/betaine → TMA (Rieske CntAB route)"
+  category: genome_TMA
+  version: 1
+  description: >
+    L-carnitine or related betaines to TMA via the Rieske-type carnitine
+    monooxygenase CntA with flavin reductase CntB (YeaW/X-like).
+  required_kos:
+    - K22443        # CntA/YeaW – Rieske-type oxygenase subunit
+    - K22444        # CntB/YeaX – flavin/NAD(P)H-dependent reductase subunit
+  redundancy_groups: []
+  supporting_kos:
+    - K05245        # CaiT; L-carnitine/γ-butyrobetaine antiporter
+    - K02168        # betT-like; betaine/carnitine transporter (BCCT/ABC-type)
+    - K05020        # opuD/betL; BCCT betaine/choline/carnitine transporter
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: TMA_TMAO_reduction
+  meta:
+    version: "v1.0"
+    category: "TMA"
+    biological_goal: "Detect genomic potential for TMA TMAO reduction."
+  label: "TMA from TMAO – TMAO reductase (TorA/TorZ route)"
+  category: genome_TMA
+  version: 1
+  description: >
+    Respiratory reduction of TMAO to TMA via periplasmic TMAO reductases
+    TorA/TorZ and associated electron transfer components.
+  required_kos: []
+  redundancy_groups:
+    - [K07811, K07812]  # TorA/TorZ – TMAO reductase catalytic subunits (OR)
+  supporting_kos:
+    - K03532        # TorC; c-type cytochrome electron carrier
+    - K03533        # TorD; TorA-specific chaperone
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: Polyamine_biosynthesis
+  meta:
+    version: "v1.0"
+    category: "polyamine"
+    biological_goal: "Detect genomic potential for Polyamine biosynthesis."
+  label: "Polyamine biosynthesis (putrescine/spermidine)"
+  category: polyamine
+  version: "0.1"
+  description: >
+    Capacity for biosynthesis of polyamines (putrescine, spermidine)
+    via arginine/ornithine decarboxylation and downstream conversion.
+  required_kos:
+    - K01581    # ornithine decarboxylase (ODC)
+    - K00797    # spermidine synthase
+  supporting_kos:
+    - K01480    # arginine decarboxylase (ADC)
+    - K01611    # agmatinase
+  scoring:
+    rule: weighted_fraction
+    required_weight: 0.7
+    supporting_weight: 0.3
+    present_threshold: 0.4
+    high_conf_threshold: 0.75
+
+- id: Polyamine_spermidine_CAS
+  meta:
+    version: "v1.0"
+    category: "polyamine"
+    biological_goal: "Detect genomic potential for Polyamine spermidine CAS."
+  label: "Polyamine spermidine biosynthesis (CAS route)"
+  category: genome_polyamine
+  version: "1"
+  description: >
+    Spermidine biosynthesis via arginine decarboxylase, agmatine deiminase, N-carbamoylputrescine
+    amidohydrolase, and carboxyspermidine dehydrogenase/decarboxylase (CASDH/CASDC) pathway.
+  required_kos:
+    - K10536    # AgDI: agmatine -> N-carbamoylputrescine
+    - K12251    # NCPAH: N-carbamoylputrescine -> putrescine
+  redundancy_groups:
+    - [K01585, K01584, K02626]  # ADC: Arg -> agmatine (OR-step)
+    - [K13746, K27502, K00290]  # CASDH OR CAPADH OR LYS1-like CASDH: Put + ASA -> carboxyspermidine/CAPA
+    - [K13747, K27684]          # CASDC OR CAPADC: decarboxylation step to spermidine
+  supporting_kos:
+    - K02052  # PotA transporter
+    - K02053  # PotB transporter
+    - K02054  # PotC transporter
+    - K02055  # PotD transporter
+    - K03759  # AdiC antiporter
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: Polyamine_spermidine_ADC
+  meta:
+    version: "v1.0"
+    category: "polyamine"
+    biological_goal: "Detect genomic potential for Polyamine spermidine ADC."
+  label: "Polyamine spermidine biosynthesis (ADC + agmatinase + dcSAM route)"
+  category: genome_polyamine
+  version: "1"
+  description: >
+    Spermidine biosynthesis via arginine decarboxylase, agmatinase-derived putrescine, and the
+    classical dcSAM-dependent spermidine synthase (SpeD/E) pathway.
+  required_kos:
+    - K01480    # Agmatinase: agmatine -> putrescine
+    - K01611    # AdoMetDC: SAM -> dcSAM
+    - K00797    # SpdSyn: putrescine + dcSAM -> spermidine
+  redundancy_groups:
+    - [K01585, K01584, K02626]  # ADC: Arg -> agmatine
+  supporting_kos:
+    - K10536  # AgDI
+    - K12251  # NCPAH
+    - K01476  # Arginase
+    - K27545  # Arginase-like isoenzyme
+    - K01581  # ODC
+    - K02052  # PotA
+    - K02053  # PotB
+    - K02054  # PotC
+    - K02055  # PotD
+    - K03759  # AdiC antiporter
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: Polyamine_spermidine_ODC
+  meta:
+    version: "v1.0"
+    category: "polyamine"
+    biological_goal: "Detect genomic potential for Polyamine spermidine ODC."
+  label: "Polyamine spermidine biosynthesis (ODC + dcSAM route)"
+  category: genome_polyamine
+  version: "1"
+  description: >
+    Spermidine biosynthesis via ornithine decarboxylase-derived putrescine and the classical
+    dcSAM-dependent spermidine synthase (SpeD/E) pathway.
+  required_kos:
+    - K01581    # ODC: ornithine -> putrescine
+    - K01611    # AdoMetDC: SAM -> dcSAM
+    - K00797    # SpdSyn: putrescine + dcSAM -> spermidine
+  redundancy_groups: []
+  supporting_kos:
+    - K01476  # Arginase
+    - K27545  # Arginase-like
+    - K01480  # Agmatinase
+    - K10536  # AgDI
+    - K12251  # NCPAH
+    - K02052  # PotA
+    - K02053  # PotB
+    - K02054  # PotC
+    - K02055  # PotD
+    - K03759  # AdiC antiporter
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: Polyamine_putrescine_AGMAT
+  meta:
+    version: "v1.0"
+    category: "polyamine"
+    biological_goal: "Detect genomic potential for Polyamine putrescine AGMAT."
+  label: "Polyamine putrescine biosynthesis (ADC + agmatinase route)"
+  category: genome_polyamine
+  version: "1"
+  description: >
+    Putrescine biosynthesis via arginine decarboxylase and agmatinase, forming putrescine directly
+    from agmatine.
+  required_kos:
+    - K01480    # Agmatinase
+  redundancy_groups:
+    - [K01585, K01584, K02626]  # ADC: Arg -> agmatine
+  supporting_kos:
+    - K10536  # AgDI
+    - K12251  # NCPAH
+    - K02052  # PotA
+    - K02053  # PotB
+    - K02054  # PotC
+    - K02055  # PotD
+    - K03759  # AdiC antiporter
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: Polyamine_putrescine_AGDI
+  meta:
+    version: "v1.0"
+    category: "polyamine"
+    biological_goal: "Detect genomic potential for Polyamine putrescine AGDI."
+  label: "Polyamine putrescine biosynthesis (AGDI + NCPAH route)"
+  category: genome_polyamine
+  version: "1"
+  description: >
+    Putrescine biosynthesis via the agmatine deiminase (AGDI) system and N-carbamoylputrescine
+    amidohydrolase, as in Enterococcus and related gut commensals.
+  required_kos:
+    - K10536    # AgDI
+    - K12251    # NCPAH
+  redundancy_groups:
+    - [K01585, K01584, K02626]  # ADC: Arg -> agmatine
+  supporting_kos:
+    - K01480  # Agmatinase
+    - K02052  # PotA
+    - K02053  # PotB
+    - K02054  # PotC
+    - K02055  # PotD
+    - K03759  # AdiC antiporter
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: Polyamine_putrescine_ODC
+  meta:
+    version: "v1.0"
+    category: "polyamine"
+    biological_goal: "Detect genomic potential for Polyamine putrescine ODC."
+  label: "Polyamine putrescine biosynthesis (ODC route)"
+  category: genome_polyamine
+  version: "1"
+  description: >
+    Putrescine biosynthesis via ornithine decarboxylase, using ornithine derived from arginine or
+    imported from the environment.
+  required_kos:
+    - K01581    # ODC: ornithine -> putrescine
+  redundancy_groups: []
+  supporting_kos:
+    - K01476  # Arginase
+    - K27545  # Arginase-like
+    - K02052  # PotA
+    - K02053  # PotB
+    - K02054  # PotC
+    - K02055  # PotD
+    - K01480  # Agmatinase
+    - K10536  # AgDI
+    - K12251  # NCPAH
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: SCFA_butyrate_acetylCoA
+  meta:
+    version: "v1.0"
+    category: "SCFA_butyrate"
+    biological_goal: "Detect genomic potential for SCFA butyrate acetylCoA."
+  label: "SCFA: butyrate (acetyl-CoA route)"
+  category: SCFA
+  version: "0.1"
+  description: >
+    Canonical acetyl-CoA route (Thl/Hbd/Cro/Bcd/Etf) with terminal CoA-transferase
+    or kinase/phosphotransbutyrylase evidence.
+  required_kos:
+    - K00626   # Thl
+    - K00074   # Hbd
+    - K01692   # Cro
+    - K00248   # Bcd
+    - K03522   # EtfA
+    - K03521   # EtfB
+  # Option A: terminal step treated purely as OR-group (any of CoA-transferase or Ptb/Buk satisfies it)
+  redundancy_groups:
+    - [K01034, K00634, K00929]  # butyryl-CoA -> butyrate via CoA-transferase (But/Ato) or kinase (Ptb/Buk)
+  supporting_kos: []
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: SCFA_butyrate_lysine
+  meta:
+    version: "v1.0"
+    category: "SCFA_butyrate"
+    biological_goal: "Detect genomic potential for SCFA butyrate lysine."
+  label: "SCFA: butyrate (lysine route)"
+  category: SCFA
+  version: "0.1"
+  description: >
+    Lysine fermentation to butyrate (Kam/Kdd/Kce/Kal core) with terminal steps and
+    electron bifurcation support.
+  required_kos:
+    - K01843  # KamA
+    - K01844  # KamD
+    - K18011  # KamE
+    - K18012  # Kdd
+    - K18013  # Kce
+    - K18014  # Kal
+  supporting_kos:
+    - K00248  # Bcd
+    - K03522  # EtfA
+    - K03521  # EtfB
+    - K01034  # CoA-transferase (But/Ato family)
+    - K00634  # Ptb
+    - K00929  # Buk
+  scoring:
+    rule: weighted_fraction
+    required_weight: 0.8
+    supporting_weight: 0.2
+    present_threshold: 0.6
+    high_conf_threshold: 0.85
+
+- id: SCFA_butyrate_glutarate
+  meta:
+    version: "v1.0"
+    category: "SCFA_butyrate"
+    biological_goal: "Detect genomic potential for SCFA butyrate glutarate."
+  label: "SCFA: butyrate (glutarate route)"
+  category: SCFA
+  version: "0.1"
+  description: >
+    Glutarate to butyrate conversion (L2Hgdh/Gct/HgCoAd/Gcd core) with terminal and
+    electron transfer support.
+  required_kos:
+    - K00109  # L2Hgdh
+    - K01039  # GctA
+    - K01040  # GctB
+    - K20903  # HgCoAd/HgdA
+    - K20904  # HgCoAd/HgdB
+    - K01615  # GcdA
+    - K20509  # GcdB (beta-like)
+  supporting_kos:
+    - K00248  # Bcd
+    - K03522  # EtfA
+    - K03521  # EtfB
+    - K01034  # CoA-transferase family
+    - K00634  # Ptb
+    - K00929  # Buk
+  scoring:
+    rule: weighted_fraction
+    required_weight: 0.8
+    supporting_weight: 0.2
+    present_threshold: 0.6
+    high_conf_threshold: 0.85
+
+- id: SCFA_butyrate_4Ab
+  meta:
+    version: "v1.0"
+    category: "SCFA_butyrate"
+    biological_goal: "Detect genomic potential for SCFA butyrate 4Ab."
+  label: "SCFA: butyrate (4-aminobutyrate / 4-hydroxybutyrate route)"
+  category: SCFA
+  version: "0.1"
+  description: >
+    4-aminobutyrate / 4-hydroxybutyrate route to butyrate (AbfH/AbfD anchors) with
+    CoA-transferase/kinase support and GABA feed-in.
+  required_kos:
+    - K18120  # AbfH
+    - K14534  # AbfD
+  supporting_kos:
+    - K00248  # Bcd
+    - K03522  # EtfA
+    - K03521  # EtfB
+    - K01034  # CoA-transferase family (proxy for 4Hbt)
+    - K00634  # Ptb
+    - K00929  # Buk
+    - K01580  # Gad
+    - K07250  # GabT
+    - K00135  # GabD
+  scoring:
+    rule: weighted_fraction
+    required_weight: 0.8
+    supporting_weight: 0.2
+    present_threshold: 0.6
+    high_conf_threshold: 0.85
+
+- id: SCFA_propionate_succinate_route
+  meta:
+    version: "v1.0"
+    category: "SCFA_propionate"
+    biological_goal: "Detect genomic potential for SCFA propionate succinate route."
+  label: "Propionate biosynthesis via succinate / methylmalonyl-CoA"
+  category: SCFA
+  version: "0.1"
+  description: >
+    Succinate → succinyl-CoA → methylmalonyl-CoA → propionyl-CoA → propionate
+    (Bacteroidetes/Negativicutes-type succinate pathway).
+  required_kos:
+    - K11264        # S_decarb: methylmalonyl-CoA → propionyl-CoA (Na+-dependent decarboxylase)
+  redundancy_groups:
+    - [K01847, K01848, K01849]   # S_mut: methylmalonyl-CoA mutase (succinyl-CoA ↔ methylmalonyl-CoA)
+    - [K22214, K01026]           # S_term: propionyl-CoA → propionate (scpC OR broad Pct)
+  supporting_kos:
+    - K05606        # methylmalonyl-CoA epimerase (R/S interconversion)
+    - K01965        # propionyl-CoA carboxylase alpha (catabolic methylmalonyl/propionyl interconversion)
+    - K01966        # propionyl-CoA carboxylase beta
+    - K01902        # succinyl-CoA synthetase beta (succinate ↔ succinyl-CoA)
+    - K01903        # succinyl-CoA synthetase alpha
+    - K13923        # phosphate propanoyltransferase (propionyl-CoA ↔ propionyl-P)
+    - K00932        # propionate kinase (propionyl-P → propionate + ATP)
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: SCFA_propionate_acrylate_route
+  meta:
+    version: "v1.0"
+    category: "SCFA_propionate"
+    biological_goal: "Detect genomic potential for SCFA propionate acrylate route."
+  label: "Propionate biosynthesis via lactate → acrylate"
+  category: SCFA
+  version: "0.1"
+  description: >
+    Lactate → lactoyl-CoA → acrylyl-CoA → propionyl-CoA → propionate
+    (acrylate pathway in Coprococcus/Megasphaera-type lactate utilizers).
+  required_kos:
+    - K01026        # S_lactoyl: propionate CoA-transferase (lactate ↔ lactoyl-CoA, and terminal step)
+    - K20143        # S_reduct: acrylyl-CoA reductase (acrylyl-CoA → propionyl-CoA)
+  redundancy_groups:
+    - [K20626, K20627]   # S_dehyd: lactoyl-CoA dehydratase (lactoyl-CoA → acrylyl-CoA; LcdAB)
+  supporting_kos:
+    - K20628        # LcdC: lactoyl-CoA dehydratase subunit/activator
+    - K19745        # AcuI-like: potential alternative acrylyl-CoA reductase (tentative)
+    - K13923        # phosphate propanoyltransferase (alternative terminal machinery)
+    - K00932        # propionate kinase (alternative terminal machinery)
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: SCFA_propionate_bacteroides_succinate_route
+  meta:
+    version: "v1.0"
+    category: "SCFA_propionate"
+    biological_goal: "Detect genomic potential for SCFA propionate bacteroides succinate route."
+  label: "Propionate biosynthesis via succinate (Bacteroides-type MCM–MmdA–ScpC cassette)"
+  category: SCFA
+  version: "0.1"
+  description: >
+    Bacteroides succinate → succinyl-CoA → methylmalonyl-CoA → propionyl-CoA → propionate
+    via methylmalonyl-CoA mutase (MCM), methylmalonyl-CoA decarboxylase (MmdA), and
+    succinate:propionyl-CoA CoA-transferase (ScpC).
+  required_kos:
+    - K01604        # MmdA: methylmalonyl-CoA decarboxylase alpha
+    - K22214        # ScpC: propionyl-CoA:succinate CoA-transferase
+  redundancy_groups:
+    - [K01847, K01848, K01849]   # MCM: methylmalonyl-CoA mutase OR-step
+  supporting_kos:
+    - K01610        # PEPCK (ATP-dependent)
+    - K01596        # PEPCK (GTP-dependent)
+    - K00024        # MDH
+    - K01676        # Fumarase class I
+    - K01679        # Fumarase class II
+    - K00244        # FRD flavoprotein
+    - K00245        # FRD Fe-S
+    - K00246        # FRD membrane
+    - K00247        # FRD membrane
+    - K01902        # Succinyl-CoA synthetase alpha
+    - K01903        # Succinyl-CoA synthetase beta
+    - K05606        # MCE
+    - K23351        # MmdC gamma
+    - K18118        # ScpC-like CoA-transferase
+    - K03617        # RnfA
+    - K03616        # RnfB
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: Indole_TnaA
+  meta:
+    version: "v1.0"
+    category: "indole"
+    biological_goal: "Detect genomic potential for Indole TnaA."
+  label: "Tryptophan -> indole (TnaA)"
+  category: indole
+  version: "0.1"
+  description: >
+    Core tryptophanase route converting tryptophan directly to indole via TnaA.
+  required_kos:
+    - K01667        # TnaA tryptophanase
+  redundancy_groups: []
+  supporting_kos: []
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: Indole_IPA
+  meta:
+    version: "v1.0"
+    category: "indole"
+    biological_goal: "Detect genomic potential for Indole IPA."
+  label: "Tryptophan -> indolepropionate (IPA) via fld cluster"
+  category: indole
+  version: "0.1"
+  description: >
+    Reductive aromatic amino acid pathway converting tryptophan to indole-3-propionate via
+    indolepyruvate, indolelactate, and indoleacrylate (fldAIBC/acdA-type cluster).
+  required_kos:
+    - K00832        # Trp -> indole-3-pyruvate (ArAT representative)
+    - K23109        # IPyA -> ILA (fldH)
+    - K23111        # ILA -> indoleacrylate (fldC alpha)
+    - K00249        # indoleacrylate -> IPA (acdA)
+  redundancy_groups:
+    - [K00832, K16903]   # ArAT OR-step
+  supporting_kos:
+    - K16903        # alt aminotransferase
+    - K23110        # fldB (dehydratase beta)
+    - K23112        # fldI (GRE activator)
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: Indole_IAld_IAA
+  meta:
+    version: "v1.0"
+    category: "indole"
+    biological_goal: "Detect genomic potential for Indole IAld IAA."
+  label: "Tryptophan -> indole-3-aldehyde/indole-3-acetate (IAld/IAA)"
+  category: indole
+  version: "0.1"
+  description: >
+    Indole-3-pyruvate decarboxylase route producing indole-3-aldehyde (IAld) and indole-3-acetate
+    (IAA), as in Lactobacillus/generic IAA pathways.
+  required_kos:
+    - K00832        # Trp -> indole-3-pyruvate (ArAT representative)
+    - K04103        # IPyA -> IAld (ipdC)
+  redundancy_groups:
+    - [K00832, K16903]   # ArAT OR-step
+  supporting_kos:
+    - K16903        # alt aminotransferase
+    - K00128        # ALDH; IAld -> IAA
+    - K00129        # ALDH isoform; IAld -> IAA
+    - K23384        # IAD; IAA -> skatole (downstream)
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: Indole_tryptamine
+  meta:
+    version: "v1.0"
+    category: "indole"
+    biological_goal: "Detect genomic potential for Indole tryptamine."
+  label: "Tryptophan -> tryptamine"
+  category: indole
+  version: "0.1"
+  description: >
+    Microbial aromatic amino acid decarboxylase route producing tryptamine from tryptophan.
+  required_kos:
+    - K01593        # TDC; Trp -> tryptamine
+  redundancy_groups: []
+  supporting_kos:
+    - K00274        # MAO; tryptamine -> IAld (tentative broad amine oxidase)
+    - K00276        # primary amine oxidase; tryptamine -> IAld (tentative)
+    - K00128        # ALDH; IAld -> IAA
+    - K13953        # alcohol dehydrogenase; IAld -> tryptophol
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+- id: Indole_skatole
+  meta:
+    version: "v1.0"
+    category: "indole"
+    biological_goal: "Detect genomic potential for Indole skatole."
+  label: "Indole-3-acetate -> skatole (3-methylindole)"
+  category: indole
+  version: "0.1"
+  description: >
+    Indoleacetate decarboxylase (IAD) pathway converting indole-3-acetate (IAA) to skatole; tracked
+    as a separate toxic indole module.
+  required_kos:
+    - K23384        # IAD; IAA -> skatole
+  redundancy_groups: []
+  supporting_kos:
+    - K04103        # ipdC; Trp -> IAld (upstream)
+    - K00128        # ALDH; IAld -> IAA
+    - K00129        # ALDH2; IAld -> IAA
+    - K01593        # TDC; Trp -> tryptamine (alternative upstream)
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8
+
+
+- id: SCFA_propionate_propanediol_route
+  meta:
+    version: "v1.0"
+    category: "SCFA_propionate"
+    biological_goal: "Detect genomic potential for SCFA propionate propanediol route."
+  label: "Propionate biosynthesis via 1,2-propanediol (Pdu/BMC)"
+  category: SCFA
+  version: "0.1"
+  description: >
+    Deoxy sugars → 1,2-propanediol → propionaldehyde → propionyl-CoA → propionate
+    in Pdu-type bacterial microcompartments.
+  required_kos:
+    - K13922        # S_Pdiol_aldDH: PduP propionaldehyde dehydrogenase (propanal → propionyl-CoA)
+  redundancy_groups:
+    - [K01699, K13919, K13920]   # S_Pdiol_dehyd: PduCDE 1,2-propanediol dehydratase (1,2-PD → propionaldehyde)
+    - [K13923, K00932]           # S_Pdiol_term: PduL/TdcD terminal pair (propionyl-CoA → propionate via propanoyl-P)
+  supporting_kos:
+    - K01026        # Pct: alternative propionyl-CoA → propionate CoA-transferase
+    - K13921        # PduQ: 1-propanol dehydrogenase (redox branch)
+  scoring:
+    rule: weighted_fraction
+    required_weight: 1.0
+    supporting_weight: 0.0
+    present_threshold: 0.5
+    high_conf_threshold: 0.8

@@ -1,4 +1,6 @@
-# modules.yaml — DRAFT
+# modules.yaml — legacy draft
+# Note: the active genome module defaults now live at config/modules/genome_modules.yaml.
+# This file is retained only for backwards compatibility/examples.
 # This "module dictionary" tells the code how to turn genes → functional modules.
 # For now it's a tiny stub so you can run the demo end‑to‑end.
 # Terminology:

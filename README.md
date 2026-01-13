@@ -4,10 +4,28 @@ This is a minimal scaffold to begin Day 1–2 of the two‑week plan:
 
 - `envs/atlas.yml` — Python environment (for conda/mamba/micromamba).
 - `workflows/Snakefile` — Snakemake workflow with a tiny toy demo you can run immediately.
-- `modules/modules.yaml` — Draft "module dictionary" (stubbed) used by the scoring script.
+- KO-to-module mappings are defined in a YAML file at:
+
+  `config/modules/genome_modules.yaml`
+
+  Each module entry specifies:
+    - id: string
+    - label: string
+    - category: string
+    - version: string
+    - description: string
+    - required_kos: list of KO IDs (strings)
+    - supporting_kos: list of KO IDs (strings)
+    - scoring: dict with keys:
+        - rule: string (e.g. "weighted_fraction", "binary_required", "anchor_plus_support")
+        - required_weight: float
+        - supporting_weight: float
+        - present_threshold: float
+        - high_conf_threshold: float
 - `src/make_potential_matrix.py` — Small script that converts per‑strain KO lists to a strain×module matrix.
 - `data/ko/` — Place per‑strain KO lists here (TSV). The demo will generate two toy strains automatically.
 - `outputs/` — Results end up here.
+- `src/export_module_docs.py` — Export the genome module YAML into a TSV documentation table (`results/genome_module_docs.tsv` by default).
 
 ## Quickstart
 
